@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS-AI — Экстренный голосовой помощник</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-red: #ef4444;
+            --accent-red-hover: #dc2626;
+            --accent-blue: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Верхняя панель и кнопка 112 */
+        header {
+            background-color: var(--card-bg);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo span {
+            color: var(--accent-red);
+        }
+
+        .btn-112 {
+            background-color: var(--accent-red);
+            color: white;
+            text-decoration: none;
+            font-weight: 900;
+            font-size: 1.1rem;
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+            animation: pulse 2s infinite;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-112:hover {
+            background-color: var(--accent-red-hover);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Панель быстрых действий */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 10px 15px;
+            background-color: #162032;
+        }
+
+        .action-btn {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid #334155;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+        }
+
+        .action-btn:hover {
+            background-color: #334155;
+        }
+
+        /* Окно чата */
+        #chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            max-width: 82%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            line-height: 1.45;
+            font-size: 0.95rem;
+            word-wrap: break-word;
+        }
+
+        .user-msg {
+            background-color: var(--accent-blue);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-msg {
+            background-color: var(--card-bg);
+            border: 1px solid #334155;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .status-bar {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            padding: 4px;
+            min-height: 24px;
+        }
+
+        /* Нижняя панель ввода */
+        .input-area {
+            background-color: var(--card-bg);
+            padding: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            border-top: 1px solid #334155;
+        }
+
+        #text-input {
+            flex: 1;
+            background-color: var(--bg-color);
+            border: 1px solid #334155;
+            color: white;
+            padding: 12px 15px;
+            border-radius: 25px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .icon-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: 0.2s;
+        }
+
+        #mic-btn {
+            background-color: var(--accent-red);
+            color: white;
+        }
+
+        #mic-btn.listening {
+            background-color: #22c55e;
+            box-shadow: 0 0 15px #22c55e;
+        }
+
+        #send-btn {
+            background-color: var(--accent-blue);
+            color: white;
+        }
+
+        /* Модальное окно настроек API */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            margin: 12px 0;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: var(--bg-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">🚨 <span>SOS</span>-AI</div>
+    <!-- На телефонах сразу открывает набор номера 112 -->
+    <a href="tel:112" class="btn-112" id="call-112-btn">📞 ВЫЗОВ 112</a>
+</header>
+
+<div class="quick-actions">
+    <button class="action-btn" id="geo-btn">📍 Мои координаты</button>
+    <button class="action-btn" id="voice-toggle-btn">🔊 Озвучка: ВКЛ</button>
+    <button class="action-btn" id="settings-btn">⚙️ Ключ ИИ</button>
+</div>
+
+<div id="chat-box">
+    <div class="message ai-msg">
+        Я на связи. Нажмите на <b>красный микрофон</b> и скажите, что случилось, или напишите сюда. Если угроза жизни — сразу жмите <b>ВЫЗОВ 112</b>.
+    </div>
+</div>
+
+<div class="status-bar" id="status-bar">Готов к работе</div>
+
+<div class="input-area">
+    <button class="icon-btn" id="mic-btn" title="Голосовой ввод">🎤</button>
+    <input type="text" id="text-input" placeholder="Опишите ситуацию..." autocomplete="off">
+    <button class="icon-btn" id="send-btn" title="Отправить">➤</button>
+</div>
+
+<!-- Модальное окно для ключа Gemini API -->
+<div class="modal" id="api-modal">
+    <div class="modal-content">
+        <h3>Настройка живого ИИ (Gemini)</h3>
+        <p style="font-size: 0.85rem; color: #94a3b8; margin-top: 6px;">
+            Вставьте API-ключ Google Gemini для полноценного диалога. Без ключа работает встроенный экстренный протокол.
+        </p>
+        <input type="password" id="api-key-input" placeholder="AIzaSy...">
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+            <button class="action-btn" id="close-modal-btn">Закрыть</button>
+            <button class="action-btn" style="background: #3b82f6;" id="save-key-btn">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const chatBox = document.getElementById('chat-box');
+    const textInput = document.getElementById('text-input');
+    const micBtn = document.getElementById('mic-btn');
+    const sendBtn = document.getElementById('send-btn');
+    const statusBar = document.getElementById('status-bar');
+    const geoBtn = document.getElementById('geo-btn');
+    const voiceToggleBtn = document.getElementById('voice-toggle-btn');
+    const call112Btn = document.getElementById('call-112-btn');
+
+    let voiceEnabled = true;
+    let conversationHistory = [];
+    let lastResponseIndex = {};
+
+    // 1. Проверка кнопки 112 для компьютеров (где нет сим-карты)
+    call112Btn.addEventListener('click', (e) => {
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        if (!isMobile) {
+            e.preventDefault();
+            const alertText = "На компьютере прямой звонок недоступен. Срочно наберите с телефона:\n• 112 — Единая служба спасения\n• 101 — Пожарная\n• 102 — Полиция\n• 103 — Скорая помощь";
+            addMessage(alertText, 'ai');
+            speakText("Срочно наберите с мобильного телефона номер 112.");
+        }
+    });
+
+    // 2. Озвучивание ответов (Text-to-Speech)
+    function speakText(text) {
+        if (!voiceEnabled || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel(); // Остановить предыдущую речь
+        const cleanText = text.replace(/[*#•📍📞🚨]/g, '');
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'ru-RU';
+        utterance.rate = 1.05;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    voiceToggleBtn.addEventListener('click', () => {
+        voiceEnabled = !voiceEnabled;
+        voiceToggleBtn.textContent = voiceEnabled ? '🔊 Озвучка: ВКЛ' : '🔇 Озвучка: ВЫКЛ';
+        if (!voiceEnabled) window.speechSynthesis.cancel();
+    });
+
+    // 3. Распознавание голоса (Speech-to-Text)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ru-RU';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+            isListening = true;
+            micBtn.classList.add('listening');
+            statusBar.textContent = '🔴 Слушаю вас... Говорите!';
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            statusBar.textContent = 'Распознано: ' + transcript;
+            handleUserMessage(transcript);
+        };
+
+        recognition.onerror = (event) => {
+            statusBar.textContent = 'Ошибка микрофона: ' + event.error + '. Проверьте разрешения браузера.';
+            stopListening();
+        };
+
+        recognition.onend = () => {
+            stopListening();
+        };
+    } else {
+        micBtn.style.opacity = '0.5';
+        statusBar.textContent = 'Ваш браузер не поддерживает голосовой ввод (используйте Chrome/Safari).';
+    }
+
+    function stopListening() {
+        isListening = false;
+        micBtn.classList.remove('listening');
+        if (statusBar.textContent.includes('Слушаю')) {
+            statusBar.textContent = 'Готов к работе';
+        }
+    }
+
+    micBtn.addEventListener('click', () => {
+        if (!recognition) return alert('Голосовой ввод не поддерживается в этом браузере. Откройте сайт в Google Chrome или Safari.');
+        if (isListening) {
+            recognition.stop();
+        } else {
+            window.speechSynthesis.cancel();
+            recognition.start();
+        }
+    });
+
+    // 4. Определение геопозиции (GPS)
+    geoBtn.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+            addMessage('Геолокация не поддерживается вашим устройством.', 'ai');
+            return;
+        }
+        statusBar.textContent = 'Определяю координаты...';
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lon = pos.coords.longitude.toFixed(6);
+                const mapLink = `https://maps.google.com/?q=${lat},${lon}`;
+                const msg = `📍 Ваши координаты: ${lat}, ${lon}\nСсылка для спасателей: ${mapLink}`;
+                addMessage(msg, 'ai');
+                speakText('Координаты определены и выведены на экран.');
+                statusBar.textContent = 'Координаты получены';
+            },
+            () => {
+                addMessage('Не удалось получить координаты. Включите GPS в настройках телефона.', 'ai');
+                statusBar.textContent = 'Ошибка GPS';
+            }
+        );
+    });
+
+    // 5. Добавление сообщений в интерфейс
+    function addMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = `message ${sender === 'user' ? 'user-msg' : 'ai-msg'}`;
+        div.innerHTML = text.replace(/\n/g, '<br>');
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // 6. Умный генератор ответов (без повторений + поддержка Gemini API)
+    async function generateAIResponse(userText) {
+        const apiKey = localStorage.getItem('sos_gemini_key');
+        conversationHistory.push({ role: 'user', text: userText });
+
+        // Если подключен реальный ключ Gemini API
+        if (apiKey) {
+            try {
+                statusBar.textContent = 'ИИ анализирует ситуацию...';
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        systemInstruction: {
+                            parts: [{ text: "Ты — экстренный голосовой помощник спасения SOS-AI. Отвечай максимально четко, спокойно, короткими фразами (до 3-4 предложений), чтобы текст легко воспринимался на слух. Никогда не повторяй предыдущие ответы дословно. Всегда давай конкретный алгоритм действий и напоминай нажать кнопку 112 при угрозе жизни." }]
+                        },
+                        contents: conversationHistory.map(m => ({
+                            role: m.role === 'user' ? 'user' : 'model',
+                            parts: [{ text: m.text }]
+                        }))
+                    })
+                });
+                const data = await response.json();
+                if (data.candidates && data.candidates[0].content) {
+                    const reply = data.candidates[0].content.parts[0].text;
+                    conversationHistory.push({ role: 'model', text: reply });
+                    statusBar.textContent = 'Готов к работе';
+                    return reply;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Резервный локальный интеллект (с ротацией ответов, чтобы не повторяться)
+        const text = userText.toLowerCase();
+        const scenarios = [
+            {
+                key: 'fire',
+                keywords: ['пожар', 'горит', 'дым', 'огонь', 'загорел'],
+                replies: [
+                    'Немедленно покиньте помещение! Закройте нос и рот влажной тканью, двигайтесь пригнувшись к полу. Не пользуйтесь лифтом и жмите кнопку 112.',
+                    'Если выход отрезан огнем: уйдите в дальнюю комнату, плотно закройте дверь, заткните щели мокрой одеждой и подавайте знаки из окна. Вы уже позвонили 112?',
+                    'Ни в коем случае не тушите водой электроприборы и масло! Обесточьте квартиру, выведите людей и сообщите точный адрес диспетчеру 112.'
+                ]
+            },
+            {
+                key: 'medical',
+                keywords: ['плохо', 'сердце', 'дышать', 'кровь', 'упал', 'без сознания', 'ранен', 'болит', 'давление'],
+                replies: [
+                    'Уложите пострадавшего на ровную поверхность, расстегните тесную одежду и обеспечьте приток свежего воздуха. Нажмите кнопку 112 для вызова скорой.',
+                    'Проверьте, есть ли дыхание и пульс. Если человек без сознания, но дышит — поверните его на бок, чтобы он не задохнулся. Что именно сейчас происходит с пострадавшим?',
+                    'При сильном кровотечении прижмите рану чистой тканью или наложите давящую повязку выше раны. Запомните время наложения жгута и держите связь со скорой.'
+                ]
+            },
+            {
+                key: 'danger',
+                keywords: ['напали', 'преследуют', 'опасность', 'страшно', 'украли', 'угрожают', 'драка', 'маньяк'],
+                replies: [
+                    'Срочно направляйтесь в ближайшее людное освещенное место: магазин, аптеку, банк или кафе. Нажмите кнопку 112 и включите громкую связь.',
+                    'Не вступайте в конфликт и не пытайтесь спасти вещи — ваша жизнь важнее. Нажмите кнопку «Мои координаты» сверху и отправьте геопозицию близким.',
+                    'Если вы в здании, закройтесь в помещении с прочной дверью, поставьте телефон на беззвучный режим и вызовите полицию через 112.'
+                ]
+            },
+            {
+                key: 'dtp',
+                keywords: ['авария', 'дтп', 'машина', 'сбили', 'столкновение'],
+                replies: [
+                    'Включите аварийную сигнализацию и выставьте знак аварийной остановки. Оцените, есть ли пострадавшие, и не перемещайте их без угрозы взрыва машины.',
+                    'Отойдите на безопасное расстояние от проезжей части за отбойник. Нажмите «Мои координаты», чтобы передать точное место аварии в 112.'
+                ]
+            }
+        ];
+
+        for (const scenario of scenarios) {
+            if (scenario.keywords.some(kw => text.includes(kw))) {
+                const idx = ((lastResponseIndex[scenario.key] ?? -1) + 1) % scenario.replies.length;
+                lastResponseIndex[scenario.key] = idx;
+                return scenario.replies[idx];
+            }
+        }
+
+        // Общие уточняющие ответы (ротация, чтобы не было одинаковых фраз)
+        const fallbacks = [
+            'Я вас слышу. Уточните, пожалуйста: нужна скорая помощь, полиция или спасатели? Где вы сейчас находитесь?',
+            'Сохраняйте спокойствие, я рядом. Опишите кратко, что произошло и есть ли рядом люди, способные помочь?',
+            'Понял вас. Если ситуация критическая — не тратьте время на переписку, сразу жмите красную кнопку ВЫЗОВ 112 в правом верхнем углу.'
+        ];
+        const fbIdx = ((lastResponseIndex['fallback'] ?? -1) + 1) % fallbacks.length;
+        lastResponseIndex['fallback'] = fbIdx;
+        return fallbacks[fbIdx];
+    }
+
+    async function handleUserMessage(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        addMessage(trimmed, 'user');
+        textInput.value = '';
+
+        const reply = await generateAIResponse(trimmed);
+        addMessage(reply, 'ai');
+        speakText(reply);
+    }
+
+    sendBtn.addEventListener('click', () => handleUserMessage(textInput.value));
+    textInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleUserMessage(textInput.value);
+    });
+
+    // Управление модальным окном API-ключа
+    const apiModal = document.getElementById('api-modal');
+    document.getElementById('settings-btn').addEventListener('click', () => {
+        document.getElementById('api-key-input').value = localStorage.getItem('sos_gemini_key') || '';
+        apiModal.style.display = 'flex';
+    });
+    document.getElementById('close-modal-btn').addEventListener('click', () => apiModal.style.display = 'none');
+    document.getElementById('save-key-btn').addEventListener('click', () => {
+        const val = document.getElementById('api-key-input').value.trim();
+        if (val) localStorage.setItem('sos_gemini_key', val);
+        else localStorage.removeItem('sos_gemini_key');
+        apiModal.style.display = 'none';
+        statusBar.textContent = val ? 'Ключ ИИ сохранён!' : 'Используется встроенный режим';
+    });
+</script>
+</body>
+</html>
